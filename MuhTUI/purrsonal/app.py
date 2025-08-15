@@ -257,6 +257,10 @@ class PurrsonalApp(App):
         """Focus search input"""
         self.main_screen.search_input.focus()
     
+    def action_quit(self):
+        """Quit the application"""
+        self.exit()
+    
     def action_help(self):
         """Show help"""
         help_text = """
