@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Purrsonal CLI wrapper - Quick commands for your knowledge base"""
+
+import click
+import subprocess
+import sys
+from pathlib import Path
+from datetime import datetime
+import os
+
+# Add parent directory to path to import purrsonal
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from purrsonal import PurrsonalApp
+from purrsonal.config import Config
+
+@click.group(invoke_without_command=True)
+@click.pass_context
+def cli(ctx):
+    """Purrsonal - Your Terminal Knowledge Manager
+    
+    Run without arguments to launch the TUI.
+    """
+    if ctx.invoked_subcommand is None:
+        # Launch TUI app
+        app = PurrsonalApp()
+        app.run()
+
+@cli.command()
+@click.argument('query', required=False)
+def search(query):
+    """Search for files or content in your knowledge base"""
+    config = Config()
+    notes_dir = config.notes_dir
+    
+    if query:
+        # Use ripgrep for content search
+        subprocess.run(['rg', query, str(notes_dir)])
+    else:
+        # Interactive file search with fzf
+        subprocess.run(
+            f'fd -e md {notes_dir} | fzf --preview "glow --style=dark {{}}"',
+            shell=True
+        )
+
+@cli.command()
+@click.argument('query')
+def grep(query):
+    """Search content in all notes"""
+    config = Config()
+    notes_dir = config.notes_dir
+    subprocess.run(['rg', '--color=always', query, str(notes_dir)])
+
+@cli.command()
+@click.argument('template', default='daily')
+def new(template):
+    """Create a new note from template
+    
+    Templates: daily, meeting, project
+    """
+    config = Config()
+    notes_dir = config.notes_dir
+    editor = config.get('general.editor', 'nvim')
+    
+    # Generate filename based on template
+    date_str = datetime.now().strftime("%Y-%m-%d")
+    time_str = datetime.now().strftime("%H%M")
+    
+    if template == 'daily':
+        filename = f"daily-{date_str}.md"
+        file_path = notes_dir / 'daily' / filename
+    elif template == 'meeting':
+        filename = f"meeting-{date_str}-{time_str}.md"
+        file_path = notes_dir / 'meetings' / filename
+    elif template == 'project':
+        project_name = click.prompt('Project name')
+        filename = f"project-{project_name.lower().replace(' ', '-')}.md"
+        file_path = notes_dir / 'projects' / filename
+    else:
+        filename = f"note-{date_str}-{time_str}.md"
+        file_path = notes_dir / filename
+    
+    # Create directory if needed
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    
+    # Create file with template if it doesn't exist
+    if not file_path.exists():
+        template_content = config.get(f'templates.{template}', '# New Note\n\n')
+        
+        # Format template variables
+        template_content = template_content.format(
+            date=date_str,
+            title=filename.replace('.md', '').replace('-', ' ').title()
+        )
+        
+        file_path.write_text(template_content)
+    
+    # Open in editor
+    subprocess.run([editor, str(file_path)])
+
+@cli.command()
+def daily():
+    """Open or create today's daily note"""
+    config = Config()
+    notes_dir = config.notes_dir
+    editor = config.get('general.editor', 'nvim')
+    
+    date_str = datetime.now().strftime("%Y-%m-%d")
+    file_path = notes_dir / 'daily' / f"daily-{date_str}.md"
+    
+    # Create directory if needed
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    
+    # Create file with template if it doesn't exist
+    if not file_path.exists():
+        template = config.get('templates.daily', '# Daily Note\n\n')
+        content = template.format(date=date_str)
+        file_path.write_text(content)
+    
+    # Open in editor
+    subprocess.run([editor, str(file_path)])
+
+@cli.command()
+def list():
+    """List all notes"""
+    config = Config()
+    notes_dir = config.notes_dir
+    subprocess.run(['fd', '-e', 'md', str(notes_dir)])
+
+@cli.command()
+def preview():
+    """Preview notes with fzf and glow"""
+    config = Config()
+    notes_dir = config.notes_dir
+    subprocess.run(
+        f'fd -e md {notes_dir} | fzf --preview "glow --style=dark {{}}" --preview-window=right:70%',
+        shell=True
+    )
+
+@cli.command()
+def edit():
+    """Select and edit a note"""
+    config = Config()
+    notes_dir = config.notes_dir
+    editor = config.get('general.editor', 'nvim')
+    
+    # Use fzf to select a file
+    result = subprocess.run(
+        f'fd -e md {notes_dir} | fzf --preview "glow --style=dark {{}}"',
+        shell=True,
+        capture_output=True,
+        text=True
+    )
+    
+    if result.returncode == 0 and result.stdout.strip():
+        file_path = result.stdout.strip()
+        subprocess.run([editor, file_path])
+
+@cli.command()
+def config():
+    """Edit configuration file"""
+    config = Config()
+    editor = config.get('general.editor', 'nvim')
+    subprocess.run([editor, str(config.config_file)])
+
+@cli.command()
+def init():
+    """Initialize Purrsonal in current directory"""
+    config = Config()
+    
+    # Create config directory and file
+    config.config_dir.mkdir(parents=True, exist_ok=True)
+    
+    if not config.config_file.exists():
+        config.save_config(config.DEFAULT_CONFIG)
+        click.echo(f"Created configuration at {config.config_file}")
+    
+    # Create notes directory structure
+    notes_dir = config.notes_dir
+    for subdir in ['daily', 'meetings', 'projects', 'archive', 'templates']:
+        (notes_dir / subdir).mkdir(parents=True, exist_ok=True)
+    
+    click.echo(f"Initialized Purrsonal at {notes_dir}")
+    click.echo(f"Configuration: {config.config_file}")
+    click.echo("\nQuick start:")
+    click.echo("  purr        - Launch TUI")
+    click.echo("  purr daily  - Create daily note")
+    click.echo("  purr search - Search notes")
+
+if __name__ == '__main__':
+    cli()
