@@ -204,7 +204,8 @@ class PurrsonalApp(App):
     BINDINGS = [
         Binding("q", "quit", "Quit", key_display="Q"),
         Binding("ctrl+c", "quit", "Quit", show=False),
-        Binding("escape", "quit", "Quit", show=False),
+        Binding("ctrl+q", "quit", "Force Quit", show=False),
+        Binding("escape", "escape_action", "Back/Cancel", show=False),
         Binding("n", "new_note", "New Note", key_display="N"),
         Binding("e", "edit_note", "Edit", key_display="E"),
         Binding("r", "refresh", "Refresh", key_display="R"),
