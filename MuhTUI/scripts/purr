@@ -125,7 +125,7 @@ def list():
     """List all notes"""
     config = Config()
     notes_dir = config.notes_dir
-    subprocess.run(['fd', '-e', 'md', str(notes_dir)])
+    subprocess.run(['fd', '-e', 'md', '.', str(notes_dir)])
 
 @cli.command()
 def preview():
