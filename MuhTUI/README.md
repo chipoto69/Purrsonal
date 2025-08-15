@@ -95,50 +95,116 @@ pip install -e .
 - Powered by ripgrep for speed
 - Example: `/TODO` finds all TODO items across notes
 
-## Configuration
+## ⚙️ Configuration
 
-Edit `~/.purr/config.toml` to customize:
-- Notes directory
-- Editor preference
-- Keybindings
-- Templates
+Configuration file: `~/.purr/config.toml`
 
-## CLI Commands
+```toml
+[general]
+notes_dir = "~/Purrsonal"
+editor = "nvim"  # or "code", "vim", etc.
+theme = "dark"
 
-```bash
-purr                  # Launch TUI
-purr search [query]   # Search files/content
-purr grep <query>     # Search content
-purr new <template>   # Create from template
-purr daily           # Open daily note
-purr list            # List all notes
-purr preview         # Preview with fzf
-purr edit            # Select and edit
-purr config          # Edit configuration
+[search]
+preview_lines = 20
+max_results = 100
+ignore_patterns = [".git", ".DS_Store"]
+
+[templates]
+daily = "# Daily Note - {date}\n\n## Tasks\n- [ ] \n\n## Notes\n"
+meeting = "# Meeting - {title}\n**Date:** {date}\n\n## Agenda\n"
 ```
 
-## Templates
+## 📚 CLI Commands
 
-- `daily` - Daily journal entry
-- `meeting` - Meeting notes
-- `project` - Project documentation
+| Command | Description | Example |
+|---------|-------------|---------|
+| `purr` | Launch TUI application | `purr` |
+| `purr search [query]` | Interactive file search | `purr search project` |
+| `purr grep <query>` | Search content in all notes | `purr grep TODO` |
+| `purr new <template>` | Create from template | `purr new meeting` |
+| `purr daily` | Open/create today's daily note | `purr daily` |
+| `purr list` | List all markdown files | `purr list` |
+| `purr preview` | Browse with preview | `purr preview` |
+| `purr edit` | Select and edit a note | `purr edit` |
+| `purr config` | Edit configuration | `purr config` |
+| `purr init` | Initialize Purrsonal | `purr init` |
 
-## Development
+## 📝 Note Templates
+
+| Template | Use Case | Shortcut |
+|----------|----------|----------|
+| `daily` | Daily journal entries | `purr daily` |
+| `meeting` | Meeting notes with agenda | `purr new meeting` |
+| `project` | Project documentation | `purr new project` |
+
+## 🛠️ Development
 
 ```bash
-# Run in dev mode with auto-reload
+# Run TUI in development mode with auto-reload
 textual run --dev purrsonal.app:PurrsonalApp
+
+# Run tests (coming soon)
+pytest tests/
+
+# Check code style
+black purrsonal/
+pylint purrsonal/
 ```
 
-## Roadmap
+## 📋 Project Structure
 
-- [ ] Plugin system
+```
+MuhTUI/
+├── purrsonal/          # Main application package
+│   ├── app.py         # Textual TUI application
+│   ├── config.py      # Configuration management
+│   ├── search.py      # Search engine (fd/rg wrapper)
+│   ├── preview.py     # Markdown preview handler
+│   └── plugins/       # Plugin system (coming soon)
+├── scripts/
+│   └── purr          # CLI wrapper script
+├── config/           # Default configurations
+├── requirements.txt  # Python dependencies
+└── setup.py         # Package setup
+```
+
+## 🗺️ Roadmap
+
+### Phase 1: Core (✅ Complete)
+- [x] Basic TUI with search and preview
+- [x] CLI commands and templates
+- [x] Configuration system
+
+### Phase 2: Enhanced Features (🚧 In Progress)
+- [ ] Multi-pane layouts
+- [ ] Advanced keybindings
+- [ ] Git auto-commit
+
+### Phase 3: Plugin System
+- [ ] Plugin architecture
+- [ ] LLM integration
 - [ ] Semantic search with embeddings
-- [ ] Git integration
-- [ ] Agent API
-- [ ] Graph visualization
-- [ ] Export functionality
 
-## License
+### Phase 4: Super App Features
+- [ ] Knowledge graph visualization
+- [ ] Agent API (BasementAGI)
+- [ ] Export to various formats
+- [ ] Voice notes transcription
 
-MIT
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 📄 License
+
+MIT License - See LICENSE file for details
+
+## 🙏 Acknowledgments
+
+Built with amazing open-source tools:
+- [Textual](https://textual.textualize.io/) - Terminal UI framework
+- [ripgrep](https://github.com/BurntSushi/ripgrep) - Fast text search
+- [fd](https://github.com/sharkdp/fd) - Fast file finder
+- [glow](https://github.com/charmbracelet/glow) - Markdown renderer
+- [fzf](https://github.com/junegunn/fzf) - Fuzzy finder
