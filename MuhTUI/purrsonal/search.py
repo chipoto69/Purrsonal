@@ -20,7 +20,7 @@ class SearchEngine:
         if pattern:
             cmd.append(pattern)
         
-        cmd.append(str(self.notes_dir))
+        cmd.extend([".", str(self.notes_dir)])
         
         try:
             proc = await asyncio.create_subprocess_exec(
