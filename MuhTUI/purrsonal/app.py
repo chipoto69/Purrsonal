@@ -291,7 +291,7 @@ class PurrsonalApp(App):
         else:
             self.notify("Press Q to quit", timeout=2)
     
-    def action_help(self)
+    def action_help(self):
         """Show help"""
         help_text = """
         Purrsonal Help
