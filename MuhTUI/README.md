@@ -54,34 +54,46 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-## Quick Start
+## 🎯 Quick Start
 
 ```bash
-# Initialize Purrsonal
+# Initialize Purrsonal (one-time setup)
 ./scripts/purr init
 
-# Launch the TUI
+# Launch the TUI application
 ./scripts/purr
 
-# Or use CLI commands
-./scripts/purr daily          # Create/open daily note
-./scripts/purr search         # Interactive search
-./scripts/purr new meeting    # Create from template
+# Or use CLI commands directly
+./scripts/purr daily          # Create/open today's daily note
+./scripts/purr search         # Interactive file search with preview
+./scripts/purr grep "term"    # Search content across all notes
+./scripts/purr new meeting    # Create new note from template
 ```
 
-## Keybindings
+## ⌨️ TUI Keybindings
 
-- `Q` - Quit
-- `N` - New note
-- `E` - Edit selected note
-- `R` - Refresh file list
-- `/` - Focus search
-- `?` - Show help
+| Key | Action | Description |
+|-----|--------|-------------|
+| `Q` | Quit | Exit the application |
+| `N` | New Note | Create a new note from template |
+| `E` | Edit | Open selected note in your editor |
+| `R` | Refresh | Reload the file list |
+| `/` | Search | Focus the search input |
+| `?` | Help | Show help information |
+| `↑↓` | Navigate | Move through file list |
+| `Enter` | Select | Preview selected file |
 
-## Search
+## 🔍 Search Modes
 
-- Type to search file names
-- Start with `/` to search content (e.g., `/keyword`)
+### File Search
+- Start typing to search file names in real-time
+- Uses fuzzy matching for flexible results
+- Example: `daily` finds all daily notes
+
+### Content Search
+- Start with `/` to search inside files
+- Powered by ripgrep for speed
+- Example: `/TODO` finds all TODO items across notes
 
 ## Configuration
 
