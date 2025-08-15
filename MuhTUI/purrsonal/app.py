@@ -245,15 +245,23 @@ class PurrsonalApp(App):
     
     def action_edit_note(self):
         """Edit selected note"""
-        if self.main_screen.file_list.selected_file:
-            editor = self.config.get("general.editor", "nvim")
-            subprocess.run([editor, str(self.main_screen.file_list.selected_file)])
-            
-            # Refresh preview after editing
-            self.call_later(
-                self.main_screen.preview_pane.update_preview,
-                self.main_screen.file_list.selected_file
-            )
+        try:
+            if self.main_screen.file_list.selected_file:
+                editor = self.config.get("general.editor", "nvim")
+                file_path = self.main_screen.file_list.selected_file
+                
+                # Open in editor (non-blocking)
+                subprocess.Popen([editor, str(file_path)])
+                
+                # Show notification
+                self.notify(f"Opening {file_path.name} in {editor}", timeout=3)
+                
+                # Refresh preview after a delay
+                self.set_timer(2, lambda: self.main_screen.preview_pane.update_preview(file_path))
+            else:
+                self.notify("No file selected", severity="warning")
+        except Exception as e:
+            self.notify(f"Error opening file: {e}", severity="error")
     
     def action_refresh(self):
         """Refresh file list"""
