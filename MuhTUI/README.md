@@ -1,16 +1,25 @@
 # Purrsonal - Terminal Knowledge Super App 🚀
 
-A blazing-fast, terminal-based knowledge management system built with Textual.
+A blazing-fast, local-first, terminal-based knowledge management system that combines the power of modern CLI tools with a beautiful TUI interface. Built with Python's Textual framework for a responsive, SSH-friendly experience.
 
-## Features
+## ✨ Features
 
-- ⚡ Lightning-fast search with `ripgrep` and `fd`
-- 📝 Beautiful markdown preview with `glow`
-- 🎨 Rich TUI interface with Textual
-- 🔍 Fuzzy file search and content search
-- 📁 Template system for quick note creation
-- ⌨️ Vim-style keybindings
-- 🤖 Agent-ready API for automation
+### Core Functionality (✅ Implemented)
+- ⚡ **Lightning-fast search** - Powered by `ripgrep` and `fd` for instant results
+- 📝 **Beautiful markdown preview** - Real-time rendering with `glow`
+- 🎨 **Rich TUI interface** - Split-pane layout with Textual framework
+- 🔍 **Smart search modes** - Fuzzy file search and deep content search
+- 📁 **Template system** - Quick note creation (daily, meeting, project)
+- ⌨️ **Keyboard-driven** - Vim-style keybindings for efficiency
+- 🏠 **Local-first** - Your data stays on your machine
+- 🖥️ **SSH-friendly** - Works perfectly over remote connections
+
+### Coming Soon
+- 🤖 **Agent API** - BasementAGI integration for automation
+- 🧠 **Semantic search** - Vector embeddings with ChromaDB
+- 🔌 **Plugin system** - Extend with custom functionality
+- 📊 **Knowledge graph** - Visualize note connections
+- 🔄 **Git integration** - Auto-commit and version control
 
 ## Installation
 
