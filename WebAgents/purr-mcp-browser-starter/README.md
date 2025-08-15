@@ -1,7 +1,7 @@
-# purr-mcp-browser — MCP Web‑Browsing Research Agent (Starter)
+# purr-mcp-browser — MCP Web Fetching and Extraction Tool
 
-Local-first browsing/extraction agent exposed over a simple HTTP bridge (MCP-compatible tool semantics).  
-Use now with HTTP; switch to true MCP transport later without changing internals.
+A fast, deterministic tool for fetching web pages and extracting structured data. Designed to be used BY AI agents as a reliable web access layer.  
+Exposed over HTTP with MCP-compatible semantics.
 
 ## Quickstart
 ```bash
@@ -18,53 +18,58 @@ curl -s -X POST localhost:8765/mcp/fetch -H "content-type: application/json" -d 
 
 Artifacts are written under `out/json/` and `out/md/` with content-addressed filenames (sha256).
 
-1. Browser Team Implementation
+## What This Is
 
-Core Principles
-    •    One agent does not do everything — separate fetch/extract from reason/summarize.
-    •    Agents work asynchronously but share structured state via NATS or a shared out/ folder.
-    •    All outputs are content-addressed (sha256) so downstream consumers don’t have to re-fetch the same resource.
+A specialized web fetching tool with two components:
+- **Fetcher Service (Agent A)**: Downloads web pages, handles JavaScript rendering, converts to clean Markdown
+- **Extractor Service (Agent B)**: Pattern-based extraction of entities (emails, URLs, organizations, dates, etc.)
 
-⸻
+**NOT an AI agent** - This is a deterministic tool meant to be used BY AI agents for reliable web access.
 
-Roles
+## What This Isn't
 
-Browser Fetcher (Agent A)
-    •    Fast, dumb, deterministic: fetch(url), extract(html), crawl(seed)
-    •    Deals with:
-    •    HTTP / Playwright
-    •    robots.txt / rate limits
-    •    HTML cleanup
-    •    Emits: page.json, page.md, metadata (timings, headers, sha256)
-    •    Publishes to nats://browser.result
+- ❌ **Not an autonomous research agent** - It only fetches URLs you explicitly provide
+- ❌ **Not AI-powered** - All extraction is regex/pattern-based, no LLM involved  
+- ❌ **Not a web crawler** - No link following or autonomous navigation
+- ❌ **Not intelligent** - No reasoning, understanding, or decision making
 
-Browser Analyst (Agent B)
-    •    Pulls results from Browser Fetcher (either NATS sub or file watch).
-    •    Runs:
-    •    Summarization (local LLM or MCP summarize)
-    •    Entity extraction for knowledge graphs
-    •    Task-specific reasoning (e.g., “find contact emails”, “extract pricing table”)
-    •    Writes enriched artifacts back into out/md and out/json.
+## Architecture
+
+### Fetcher Service (Agent A)
+    •    Fast, deterministic web page fetching
+    •    Dual mode: httpx (static HTML) or Playwright (JavaScript rendering)
+    •    HTML to Markdown conversion
+    •    Screenshot capture (optional)
+    •    Content-addressed storage (SHA256)
+    •    Outputs: HTML, Markdown, screenshots, metadata
+
+### Extractor Service (Agent B)  
+    •    Pattern-based entity extraction using regex
+    •    Extracts: emails, URLs, phone numbers, dates, money amounts
+    •    Key sentence identification (heuristic-based)
+    •    Structured data extraction (headers, lists, links)
+    •    NO AI/LLM - purely pattern matching
 
 ```mermaid
 flowchart LR
-    subgraph Browser Team
-    A[Fetcher Agent] -->|page.json| B[Analyst Agent]
+    subgraph Tool Services
+    A[Fetcher Service] -->|HTML/Markdown| B[Extractor Service]
     end
     subgraph Outputs
-    B -->|summary.md + entities.json| Store[Artifact Store]
+    B -->|patterns.json + entities.json| Store[File System]
     end
-    subgraph Orchestration
-    Orchestrator -->|task| A
+    subgraph External
+    AI[AI Agent] -->|URL request| A
+    Store -->|Structured data| AI
     end
 ```
 
-2. Dual-Agent Config (Minimal + Flexible)
+## Dual-Service Architecture
 
-Why dual-agent?
-    •    Keeps I/O bound tasks (fetching) separate from CPU/LLM bound tasks (analysis).
-    •    Allows independent scaling — 5 fetchers / 2 analysts if you’re doing high-volume scraping.
-    •    Makes failure handling easier — if fetch fails, analysis never runs.
+Why separate services?
+    •    Keeps I/O bound tasks (fetching) separate from CPU bound tasks (pattern matching)
+    •    Allows independent scaling — run 5 fetchers / 2 extractors for high-volume processing
+    •    Clean separation of concerns — fetch fails = extraction never runs
 
 ⸻
 ## Minimal Config     
@@ -82,26 +87,37 @@ queue_in = "browser.results"
 queue_out = "analysis.results"
 
 
-# Implementation Notes
-    •    Fetcher runs a Playwright/HTTPX loop, takes JSON tasks from browser.tasks, and writes artifacts + NATS publish.
-    •    Analyst subscribes to browser.results, runs local LLM tasks (or sends to MCP summarize tool), writes enriched artifacts.
-    •    Both log to a shared /logs/browser/ for debugging.
-    •    Both read/write config from /configs/default.toml so changes are global.
+## Implementation Notes
+    •    Fetcher runs a Playwright/HTTPX loop, takes JSON tasks from browser.tasks, writes artifacts + publishes to Redis
+    •    Extractor subscribes to browser.results, runs pattern matching, writes extracted data as JSON
+    •    Both services log to shared /logs/ for debugging
+    •    No AI/LLM integration - this is a deterministic tool layer
 
 ⸻
 
-3. My Take on Your Setup
-    •    You don’t need more than two agents for the browser team unless you add specialized roles (e.g., table extractor, image OCR).
-    •    If speed matters:
-    •    Use asyncio for fetcher to run multiple fetches concurrently.
-    •    Let analysts be single-threaded per LLM call (unless you have GPU inference).
-    •    Put all artifacts into out/ with sha256 filenames and an index.json so other teams can instantly find “last version” without refetching.
+## Usage with AI Agents
 
-⸻
+This tool is designed to be called by AI agents that need web content:
 
-If you want, I can ship you a ready dual-agent repo where:
-    •    Agent A = Async Playwright fetcher
-    •    Agent B = Summarizer + entity extractor
-    •    Both wired via NATS & filesystem
-    •    Includes Makefile + docker-compose.yml to bring them up in one command
+```python
+# AI agent pseudocode
+async def research_topic(topic):
+    # AI decides what URLs to fetch
+    search_results = await web_search(topic)
+    
+    # Use this tool to fetch content
+    for url in search_results[:5]:
+        response = await fetch_tool(url)
+        
+        # AI analyzes the structured output
+        if "relevant_entity" in response.entities:
+            # AI decides next steps...
+```
+
+## Key Features
+    •    Content-addressed storage prevents duplicate fetching
+    •    Parallel processing with Redis queues
+    •    Clean Markdown output for LLM consumption
+    •    Structured entity extraction for knowledge graphs
+    •    Docker-based deployment for easy scaling
 

@@ -1,6 +1,20 @@
-# Dual-Agent Browser System
+# Dual-Service Web Fetching Tool
 
-A Redis-based dual-agent architecture for web browsing and content analysis.
+A Redis-based dual-service architecture for fetching web pages and extracting structured data using pattern matching. This is a deterministic tool designed to be used BY AI agents, not an AI agent itself.
+
+## What This Is
+
+- ✅ **A tool for AI agents** - Provides web fetching capabilities to AI systems
+- ✅ **Deterministic** - Same input always produces same output
+- ✅ **Fast and scalable** - Parallel processing with Redis queues
+- ✅ **Pattern-based extraction** - Reliable regex matching for known patterns
+
+## What This Isn't
+
+- ❌ **Not AI-powered** - No LLM, no intelligence, no understanding
+- ❌ **Not autonomous** - Only fetches URLs you explicitly provide
+- ❌ **Not a web crawler** - No link following or site exploration
+- ❌ **Not a summarizer** - Extracts sentences, doesn't understand meaning
 
 ## Architecture
 
@@ -14,12 +28,12 @@ flowchart LR
     Redis[(Redis<br/>:6379)]
     end
     
-    subgraph Agent A
-    Fetcher[Async Playwright<br/>Fetcher]
+    subgraph Service A
+    Fetcher[Web Page<br/>Fetcher]
     end
     
-    subgraph Agent B  
-    Analyst[Summarizer +<br/>Entity Extractor]
+    subgraph Service B  
+    Extractor[Pattern<br/>Extractor]
     end
     
     subgraph Storage
@@ -29,17 +43,17 @@ flowchart LR
     MCP -->|FetchTask| Redis
     Redis -->|FetchTask| Fetcher
     Fetcher -->|FetchResult| Redis
-    Redis -->|FetchResult| Analyst
-    Analyst -->|AnalysisResult| Redis
+    Redis -->|FetchResult| Extractor
+    Extractor -->|ExtractedData| Redis
     Redis -->|Results| MCP
     
     Fetcher -->|HTML/MD| FS
-    Analyst -->|Analysis| FS
+    Extractor -->|Patterns| FS
 ```
 
 ## Components
 
-### Agent A - Async Playwright Fetcher
+### Service A - Web Fetcher
 - **Purpose**: Fast, deterministic web page fetching
 - **Features**:
   - Dual mode: httpx (static) or Playwright (JS rendering)
@@ -50,16 +64,16 @@ flowchart LR
   - IN: `browser:tasks`
   - OUT: `browser:results`
 
-### Agent B - Summarizer + Entity Extractor  
-- **Purpose**: Content analysis and information extraction
+### Service B - Pattern Extractor  
+- **Purpose**: Regex-based pattern matching and data extraction
 - **Features**:
-  - Entity extraction (emails, URLs, names, organizations, etc.)
-  - Key sentence extraction
-  - Summarization
-  - Structured data extraction
+  - Entity extraction using regex patterns (emails, URLs, phones, dates, money)
+  - Key sentence identification (heuristic-based, NOT AI)
+  - Structured data extraction (headers, lists, links)
+  - NO LLM/AI - purely deterministic pattern matching
 - **Queues**:
   - IN: `browser:results`
-  - OUT: `analysis:results`
+  - OUT: `extraction:results`
 
 ### MCP Server
 - **Purpose**: HTTP interface for MCP compatibility
@@ -129,13 +143,13 @@ curl -X POST localhost:8765/mcp/fetch \
   }'
 ```
 
-### Fetch without Analysis
+### Fetch without Extraction
 ```bash
 curl -X POST localhost:8765/mcp/fetch \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://example.com",
-    "analyze": false
+    "extract": false
   }'
 ```
 
@@ -150,11 +164,11 @@ curl -X POST localhost:8765/mcp/fetch \
 
 ### Redis Queues
 
-- `browser:tasks` - Fetch tasks for Agent A
-- `browser:results` - Fetch results from Agent A
-- `analysis:results` - Analysis results from Agent B
-- `browser:events` - Real-time event stream
-- `analysis:events` - Real-time analysis events
+- `browser:tasks` - Fetch tasks for Service A
+- `browser:results` - Fetch results from Service A  
+- `extraction:results` - Extracted data from Service B
+- `browser:events` - Real-time fetch events
+- `extraction:events` - Real-time extraction events
 
 ## Output Structure
 
@@ -163,10 +177,10 @@ out/
 ├── html/          # Raw HTML (content-addressed)
 ├── md/            # Markdown conversions
 ├── screenshots/   # Page screenshots
-└── analysis/      # Analysis results
-    ├── *_summary.md
+└── extraction/    # Pattern extraction results
     ├── *_entities.json
-    └── *_analysis.json
+    ├── *_patterns.json
+    └── *_structured.json
 ```
 
 ## Scaling
@@ -176,11 +190,11 @@ The dual-agent design allows independent scaling:
 ```yaml
 # docker-compose.override.yml
 services:
-  agent-a-fetcher:
+  service-a-fetcher:
     scale: 5  # Run 5 fetcher instances
   
-  agent-b-analyst:
-    scale: 2  # Run 2 analyst instances
+  service-b-extractor:
+    scale: 2  # Run 2 extractor instances
 ```
 
 ## Monitoring
@@ -192,9 +206,9 @@ Access Redis Commander at http://localhost:8081 to monitor:
 
 ## Development
 
-### Adding New Entity Types
+### Adding New Pattern Types
 
-Edit `agents/analyst/agent_b.py`:
+Edit `agents/extractor/service_b.py`:
 ```python
 self.entity_patterns = {
     "emails": r'...',
@@ -202,20 +216,20 @@ self.entity_patterns = {
 }
 ```
 
-### Custom Analysis
+### Custom Pattern Extraction
 
-Extend the `TextAnalyzer` class with new methods:
+Extend the `PatternExtractor` class with new methods:
 ```python
-def extract_custom_data(self, text: str) -> Dict:
-    # Your analysis logic
-    return results
+def extract_custom_patterns(self, text: str) -> Dict:
+    # Your pattern matching logic
+    return matches
 ```
 
 ## Troubleshooting
 
-### Agents not processing tasks
+### Services not processing tasks
 - Check Redis connection: `redis-cli ping`
-- View agent logs: `docker-compose logs agent-a-fetcher`
+- View service logs: `docker-compose logs service-a-fetcher`
 - Monitor queues: `redis-cli llen browser:tasks`
 
 ### Playwright issues
@@ -224,4 +238,33 @@ def extract_custom_data(self, text: str) -> Dict:
 
 ### Slow performance
 - Use `render_js: false` for static pages
-- Scale fetcher agents: `docker-compose up --scale agent-a-fetcher=3`
+- Scale fetcher services: `docker-compose up --scale service-a-fetcher=3`
+
+## Integration with AI Agents
+
+This tool is designed to be used BY AI agents as a web access layer:
+
+```python
+# Example: AI Research Agent using this tool
+class AIResearchAgent:
+    def __init__(self):
+        self.web_tool = "http://localhost:8765"
+    
+    async def research(self, topic):
+        # AI decides what to search
+        urls = self.identify_relevant_urls(topic)
+        
+        # Use tool to fetch content
+        for url in urls:
+            result = await fetch_from_tool(url)
+            
+            # AI analyzes the extracted data
+            if self.is_relevant(result.entities):
+                # AI decides next steps...
+```
+
+The tool provides:
+- **Predictable outputs** for AI consumption
+- **Structured data** that AI can reason about
+- **Fast parallel fetching** for multiple sources
+- **No autonomous decisions** - AI stays in control
