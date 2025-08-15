@@ -278,7 +278,20 @@ class PurrsonalApp(App):
         """Quit the application"""
         self.exit()
     
-    def action_help(self):
+    def action_escape_action(self):
+        """Handle escape key - clear search or unfocus"""
+        # Clear search input if it has content
+        if self.main_screen.search_input.value:
+            self.main_screen.search_input.value = ""
+            self.call_later(self.main_screen.refresh_files)
+        # Otherwise unfocus the search input
+        elif self.main_screen.search_input.has_focus:
+            self.main_screen.file_list.focus()
+        # If nothing is focused on search, ask to quit
+        else:
+            self.notify("Press Q to quit", timeout=2)
+    
+    def action_help(self)
         """Show help"""
         help_text = """
         Purrsonal Help
