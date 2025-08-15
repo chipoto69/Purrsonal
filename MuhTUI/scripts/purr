@@ -9,7 +9,20 @@ from datetime import datetime
 import os
 
 # Add parent directory to path to import purrsonal
-sys.path.insert(0, str(Path(__file__).parent.parent))
+script_dir = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(script_dir))
+
+# Also activate the virtual environment if it exists
+venv_path = script_dir / 'venv'
+if venv_path.exists():
+    activate_this = venv_path / 'bin' / 'activate_this.py'
+    if activate_this.exists():
+        exec(open(activate_this).read(), {'__file__': str(activate_this)})
+    else:
+        # Manually set up the virtual environment
+        site_packages = venv_path / 'lib' / f'python{sys.version_info.major}.{sys.version_info.minor}' / 'site-packages'
+        if site_packages.exists():
+            sys.path.insert(0, str(site_packages))
 
 from purrsonal import PurrsonalApp
 from purrsonal.config import Config
