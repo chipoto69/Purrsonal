@@ -28,15 +28,22 @@ from purrsonal import PurrsonalApp
 from purrsonal.config import Config
 
 @click.group(invoke_without_command=True)
+@click.option('--simple', is_flag=True, help='Run simplified version (more stable)')
 @click.pass_context
-def cli(ctx):
+def cli(ctx, simple):
     """Purrsonal - Your Terminal Knowledge Manager
     
     Run without arguments to launch the TUI.
+    Use --simple for a more stable, simplified version.
     """
     if ctx.invoked_subcommand is None:
-        # Launch TUI app
-        app = PurrsonalApp()
+        if simple:
+            # Launch simple app
+            from purrsonal.simple_app import SimpleApp
+            app = SimpleApp()
+        else:
+            # Launch full TUI app
+            app = PurrsonalApp()
         app.run()
 
 @cli.command()
