@@ -21,29 +21,36 @@ A blazing-fast, local-first, terminal-based knowledge management system that com
 - 📊 **Knowledge graph** - Visualize note connections
 - 🔄 **Git integration** - Auto-commit and version control
 
-## Installation
+## 🚀 Installation
 
 ### Prerequisites
 
 ```bash
-# Install required CLI tools
+# macOS (Homebrew)
 brew install fzf ripgrep glow fd
+
+# Linux (apt)
+sudo apt install fzf ripgrep fd-find
+# Install glow from https://github.com/charmbracelet/glow
+
+# Verify installation
+which fzf rg glow fd
 ```
 
 ### Install Purrsonal
 
 ```bash
-# Clone the repository
+# Navigate to MuhTUI directory
 cd /path/to/MuhTUI
 
-# Create virtual environment
+# Create and activate virtual environment
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
 
-# Install in development mode
+# Install in development mode (optional)
 pip install -e .
 ```
 
