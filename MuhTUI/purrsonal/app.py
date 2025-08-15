@@ -221,21 +221,27 @@ class PurrsonalApp(App):
     
     def action_new_note(self):
         """Create a new note"""
-        # For now, create a daily note
-        date_str = datetime.now().strftime("%Y-%m-%d")
-        file_path = self.config.notes_dir / f"daily-{date_str}.md"
-        
-        if not file_path.exists():
-            template = self.config.get("templates.daily", "# Daily Note\n\n")
-            content = template.format(date=date_str)
-            file_path.write_text(content)
-        
-        # Open in editor
-        editor = self.config.get("general.editor", "nvim")
-        subprocess.run([editor, str(file_path)])
-        
-        # Refresh file list
-        self.call_later(self.main_screen.refresh_files)
+        try:
+            # For now, create a daily note
+            date_str = datetime.now().strftime("%Y-%m-%d")
+            file_path = self.config.notes_dir / f"daily-{date_str}.md"
+            
+            if not file_path.exists():
+                template = self.config.get("templates.daily", "# Daily Note\n\n")
+                content = template.format(date=date_str)
+                file_path.write_text(content)
+            
+            # Open in editor (non-blocking)
+            editor = self.config.get("general.editor", "nvim")
+            subprocess.Popen([editor, str(file_path)])
+            
+            # Show notification
+            self.notify(f"Opening {file_path.name} in {editor}", timeout=3)
+            
+            # Refresh file list after a delay
+            self.set_timer(2, self.main_screen.refresh_files)
+        except Exception as e:
+            self.notify(f"Error creating note: {e}", severity="error")
     
     def action_edit_note(self):
         """Edit selected note"""
