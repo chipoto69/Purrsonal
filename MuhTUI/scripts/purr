@@ -39,7 +39,7 @@ def search(query):
     else:
         # Interactive file search with fzf
         subprocess.run(
-            f'fd -e md {notes_dir} | fzf --preview "glow --style=dark {{}}"',
+            f'fd -e md . {notes_dir} | fzf --preview "glow --style=dark {{}}"',
             shell=True
         )
 
