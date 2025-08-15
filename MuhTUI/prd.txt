@@ -1,0 +1,212 @@
+# PRD — Markdown + Search (PKM / TUI)
+
+## Problem
+Existing note and file systems are bloated, cloud-locked, and slow. You need a **local-first**, **search-centric** markdown workflow:
+- Instant fuzzy search
+- Live preview
+- Works in terminal (SSH-friendly)
+- Easy for agents to query, index, and update
+
+---
+
+## Goals
+- **Immediate**: Have a functioning note system TODAY using CLI tools.
+- **Configurable**: Point to any root dir (`~/Purrsonal/`), store config in a dotfile.
+- **Portable**: Run the same workflow locally and on remote servers via SSH.
+- **Agent-Friendly**: Provide CLI/API for BasementAGI agents to search, preview, and write notes.
+
+---
+
+## Non-Goals
+- WYSIWYG editing
+- Cloud sync (optional, later)
+- Heavy GUI app dependencies
+
+---
+
+## Users
+- **Primary**: You
+- **Secondary**: BasementAGI agent teams (Indexers, Memory Updaters, Research Tools)
+
+---
+
+## Functional Requirements
+
+### Immediate (Low-Dev) Stack
+- **fzf** → interactive fuzzy finder
+- **ripgrep (rg)** → lightning-fast text search
+- **glow** → markdown preview in terminal
+- **fd** → fast file finder (faster than `find`)
+
+#### Commands
+```bash
+# Fuzzy search markdown files and preview
+fd -e md ~/Purrsonal | fzf --preview 'glow --style=dark {}'
+
+# Grep text inside markdowns
+rg "search term" ~/Purrsonal
+
+# Create new note from template
+cp ~/.purr/templates/note.md "$HOME/Purrsonal/$(date +%Y-%m-%d)-title.md 
+
+Open-Source TUI Enhancement Path
+	•	Wrap the above in Textual (Python) or Ratatui (Rust) for:
+	•	Pane layout: search results, preview, metadata
+	•	Keybinds for new note, edit, delete
+	•	Config file: ~/.purr/config.toml for roots, previewer, editor
+
+Textual:
+	•	https://textual.textualize.io/
+	•	Rich styling, easy Python integration, async support.
+
+Ratatui:
+	•	https://ratatui.rs/
+	•	Zero-dependency Rust UI, super fast for low-end machines.
+
+⸻
+
+Enhancements Backlog
+	•	Semantic Search with local embeddings (e.g., Qdrant/Chroma).
+	•	Tagging System via YAML front matter.
+	•	Agent Note Mode — agents can write markdown to ~/Purrsonal/inbox/ with JSON meta.
+	•	Snapshot Mode — commit notes to git automatically for versioning.
+
+⸻
+
+Useful Plugins & Tools
+	•	bat — syntax-highlighted cat replacement.
+	•	delta — git diff viewer with syntax highlighting.
+	•	entr — run command when files change (fd -e md | entr glow file.md).
+	•	zoxide — smarter cd for jumping between note dirs.
+	•	prettier-plugin-markdown — consistent formatting.
+	•	pandoc — convert markdown to PDF/HTML/RTF.
+Perfect — moving on to the Markdown + Search PKM system PRD with the same treatment:
+fastest path to working today, best open-source enhancement path, pro-level CLI/TUI tips, and BasementAGI-ready hooks.
+
+⸻
+
+
+# PRD — Markdown + Search (PKM / TUI)
+
+## Problem
+Existing note and file systems are bloated, cloud-locked, and slow. You need a **local-first**, **search-centric** markdown workflow:
+- Instant fuzzy search
+- Live preview
+- Works in terminal (SSH-friendly)
+- Easy for agents to query, index, and update
+
+---
+
+## Goals
+- **Immediate**: Have a functioning note system TODAY using CLI tools.
+- **Configurable**: Point to any root dir (`~/Purrsonal/`), store config in a dotfile.
+- **Portable**: Run the same workflow locally and on remote servers via SSH.
+- **Agent-Friendly**: Provide CLI/API for BasementAGI agents to search, preview, and write notes.
+
+---
+
+## Non-Goals
+- WYSIWYG editing
+- Cloud sync (optional, later)
+- Heavy GUI app dependencies
+
+---
+
+## Users
+- **Primary**: You
+- **Secondary**: BasementAGI agent teams (Indexers, Memory Updaters, Research Tools)
+
+---
+
+## Functional Requirements
+
+### Immediate (Low-Dev) Stack
+- **fzf** → interactive fuzzy finder
+- **ripgrep (rg)** → lightning-fast text search
+- **glow** → markdown preview in terminal
+- **fd** → fast file finder (faster than `find`)
+
+#### Commands
+```bash
+# Fuzzy search markdown files and preview
+fd -e md ~/Purrsonal | fzf --preview 'glow --style=dark {}'
+
+# Grep text inside markdowns
+rg "search term" ~/Purrsonal
+2;9u2;9u	•	Wrap the above in Textual (Python) or Ratatui (Rust) for:
+	•	Pane layout: search results, preview, metadata
+	•	Keybinds for new note, edit, delete
+	•	Config file: ~/.purr/config.toml for roots, previewer, editor
+
+Textual:
+	•	https://textual.textualize.io/
+	•	Rich styling, easy Python integration, async support.
+
+Ratatui:
+	•	https://ratatui.rs/
+	•	Zero-dependency Rust UI, super fast for low-end machines.
+
+⸻
+
+Enhancements Backlog
+	•	Semantic Search with local embeddings (e.g., Qdrant/Chroma).
+	•	Tagging System via YAML front matter.
+	•	Agent Note Mode — agents can write markdown to ~/Purrsonal/inbox/ with JSON meta.
+	•	Snapshot Mode — commit notes to git automatically for versioning.
+
+⸻
+
+Useful Plugins & Tools
+	•	bat — syntax-highlighted cat replacement.
+	•	delta — git diff viewer with syntax highlighting.
+	•	entr — run command when files change (fd -e md | entr glow file.md).
+	•	zoxide — smarter cd for jumping between note dirs.
+	•	prettier-plugin-markdown — consistent formatting.
+	•	pandoc — convert markdown to PDF/HTML/RTF.
+
+⸻
+
+Hacks & Pro Commands
+	•	Search + Edit in one go:
+
+fd -e md ~/Purrsonal | fzf --preview 'glow {}' --bind 'enter:execute(nvim {})'
+
+	•	Quick Tag Search:
+
+rg "^tags:.*projectX" ~/Purrsonal
+
+	•	Agent JSON Export:
+
+fd -e md ~/Purrsonal | xargs -I {} jq -n --arg file {} --arg text "$(cat {})" '{file:$file, text:$text}'
+
+	•	Daily Note Macro:
+
+nvim ~/Purrsonal/daily/$(date +%Y-%m-%d).md
+
+
+⸻
+
+Best Practices
+	•	Keep note files flat or with minimal hierarchy → faster search.
+	•	Use consistent front matter for tags/dates so agents can parse easily.
+	•	Commit to git daily → cheap backup + history.
+	•	Run rg --files | fzf for file-level search, rg term for content search.
+
+⸻
+
+Acceptance Criteria
+	•	Search and preview works instantly on >5k notes.
+	•	New note from template command works.
+	•	TUI wrapper can:
+	•	Search
+	•	Preview
+	•	Edit
+	•	Configure root dir
+	•	BasementAGI agents can:
+	•	Run search queries via CLI/API
+	•	Append or create notes
+
+⸻
+
+
+--
