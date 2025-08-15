@@ -133,7 +133,7 @@ def preview():
     config = Config()
     notes_dir = config.notes_dir
     subprocess.run(
-        f'fd -e md {notes_dir} | fzf --preview "glow --style=dark {{}}" --preview-window=right:70%',
+        f'fd -e md . {notes_dir} | fzf --preview "glow --style=dark {{}}" --preview-window=right:70%',
         shell=True
     )
 
