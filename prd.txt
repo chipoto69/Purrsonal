@@ -1,0 +1,216 @@
+# prd.txt — Personal Tools + Research Swarm (Multi‑Agent)
+
+## Overview
+A suite of four small, composable tools developed by two coordinated multi‑agent teams (Build & Infra/Research). Design is local‑first, privacy‑first, and agent‑operable. The tools:  
+1) **ASCII Keyboard (iOS + macOS companion)** — fast symbol/ASCII typing with desktop‑driven presets and *counter‑only* telemetry.  
+2) **Markdown+Search System (TUI)** — ultra‑fast filesystem notes with fuzzy search and instant read/edit toggle.  
+3) **Keyboard Output Tracker** — macOS event‑tap logger (encrypted, local) + iOS keyboard‑side counters.  
+4) **MCP Web‑Browsing Research Agent** — Playwright‑based browser agent exposed via **Model Context Protocol (MCP)** to the research swarm.
+
+> Orchestration uses NATS subjects & session exports compatible with Ghetto‑AGI standards. Keep all tools offline‑capable by default.
+
+---
+
+## Multi‑Agent Teams & Ownership
+- **Team A – Build**: scaffolding, Swift, Python/TUI, packaging, tests; creates PRs.  
+- **Team B – Infra/Research**: MCP servers, NATS bridges, security review, ops scripts; supplies datasets and runbooks.
+
+**Coordination**
+- Task assignment & handoff via NATS subjects and session export logs (`sessions/…`); use commit tags `[CLAUDE]`, `[GPT5]`, `[GROK]`, `[LOCAL]` and module tags `[CORE] [AGENT] [DOC] [MONITOR]` etc.  
+- Per‑repo CI: lint, type‑check, unit tests (>80%), smoke E2E; pre‑commit hooks enabled.
+
+---
+
+## Global Non‑Negotiables
+- **Privacy**: No keystroke content leaves device. iOS keyboard collects *counters only* and exports manually.  
+- **Local‑first**: All features work offline; network sync is explicit/opt‑in.  
+- **Observability**: Minimal metrics (latency, errors).  
+- **DX**: One‑command bootstrap; dotfiles + tmux panes for repeatability.
+
+---
+
+## Components (High‑Level)
+1) **purr-kb** (iOS keyboard + iOS host app, optional macOS companion)
+2) **purr-tui** (Rust or Python Textual wrapper around rg/fzf/glow)
+3) **purr-kbtap** (macOS key logger + visualizer; iOS keyboard counters)
+4) **purr-mcp-browser** (MCP server exposing Playwright; NATS adapter)
+
+**Common artifacts**
+- `presets.json`, `telemetry.json` (App Group container) for the keyboard  
+- `~/Purrsonal/{notes,patterns,inbox}` for TUI  
+- `kblog.sqlite` (macOS), `kblog.json` (iOS counters)  
+- `browser_cache/` + `out/{md,json}` for the web agent
+
+---
+
+## Links (curated quick‑refs)
+### Apple Keyboard & App Groups
+- Create a custom keyboard: https://developer.apple.com/documentation/uikit/creating-a-custom-keyboard  
+- Configure “open access”: https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard  
+- App Groups: https://developer.apple.com/documentation/xcode/configuring-app-groups  
+- `UserDefaults(suiteName:)`: https://developer.apple.com/documentation/foundation/userdefaults/init(suitename:)  
+- `NSExtension` keys: https://developer.apple.com/documentation/BundleResources/Information-Property-List/NSExtension
+
+**Good practice**
+- Ship **without** open access first; add a manual import/export button. Document what “open access” enables.  
+- Telemetry is **counts only** (UInt64) per key/feature, rolled daily; default OFF.  
+- Store only in App Group; export via `UIDocumentPicker` when user taps “Export”.
+
+### TUI + Search
+- fzf: https://github.com/junegunn/fzf / docs https://junegunn.github.io/fzf/  
+- ripgrep (rg): https://github.com/BurntSushi/ripgrep  
+- Glow (markdown): https://github.com/charmbracelet/glow  
+- Python Textual: https://textual.textualize.io/ (repo https://github.com/Textualize/textual )  
+- Rust Ratatui: https://docs.rs/ratatui/latest/ratatui/ (site https://ratatui.rs/ )
+
+**Good practice**
+- Compose tools: `fd | fzf --preview 'glow {}'` → editor; keep your own tiny TUI wrapper.  
+- Use `.gitignore` semantics for rg to keep search fast; add a `~/.ignore` in $HOME.  
+- Keep renderers external (glow/mdcat) to reduce TUI code surface.
+
+### Remote access
+- Mosh: https://mosh.org/  
+- Tailscale mesh VPN: https://tailscale.com/learn/understanding-mesh-vpns / https://tailscale.com/  
+
+**Good practice**
+- Prefer `mosh` for flaky networks; persist tmux sessions; keep `~/.ssh/config` with `ProxyJump` presets.  
+- Never forward SSH agent into unknown hosts; use per‑host keys and `IdentitiesOnly yes`.
+
+### MCP + Browsing
+- MCP spec portal: https://modelcontextprotocol.io/ (spec: https://github.com/modelcontextprotocol/modelcontextprotocol )  
+- Anthropic docs: https://docs.anthropic.com/en/docs/mcp  
+- Playwright Python: https://playwright.dev/python/docs/intro
+
+**Good practice**
+- Treat MCP server as an **unprivileged worker**; whitelist tools and domains; rate‑limit; obey `robots.txt`.  
+- Normalize outputs to `{url, fetched_at, text, links, md, hash}` and sign with a per‑agent key.
+
+### Solana (for your p2p chat/knowledge hub)
+- Solana docs: https://solana.com/docs ; web3.js: https://solana.com/docs/clients/javascript  
+- Anchor: https://www.anchor-lang.com/  
+- State compression / Bubblegum: https://solana.com/developers/courses/state-compression/compressed-nfts , https://developers.metaplex.com/bubblegum  
+- Arweave via Bundlr/Irys overview: https://medium.com/irys/bundlr-network-101-how-does-bundlr-work-a8759d7e338e
+
+**Good practice**
+- On‑chain: store *hashes/roots*, **not bulk data**. Use state compression for scale; content lives on Arweave/IPFS with signed pointers.  
+- Index via a geyser/gRPC stream to your DB if you need low‑latency ingestion.
+
+---
+
+## Functional Requirements (condensed)
+1) **ASCII Keyboard**
+   - Base ASCII layer + symbols + “heavy” (box‑drawing) layer.
+   - 9 snippet slots; long‑press to paste preset.
+   - Preset import/export (`presets.json`); App Group storage.
+   - Telemetry counters (per key/layer/snippet), export on demand.
+2) **Markdown+Search TUI**
+   - `find`, `preview`, `edit`, `new-from-template`, `read-mode toggle`.
+   - Live preview via glow; fuzzy search via fzf; rg for grep‑like search.
+   - Config file `~/.purr/config.toml` for directories and editor.
+3) **Keyboard Output Tracker**
+   - macOS: CGEvent tap, per‑app stats, n‑gram frequency, daily rollups; SQLite encrypted at rest.
+   - iOS: counters only from keyboard; never full text.
+4) **MCP Web‑Browsing Agent**
+   - MCP server offering tools: `fetch`, `snapshot`, `extract`, `summarize`, `crawl(seed,depth,allowlist)`.
+   - Uses Playwright; retries with backoff; markdown + JSON outputs; NATS publish of `result` events.
+
+---
+
+## Non‑Functional
+- Latency targets: TUI search < 100ms; keyboard key‑press to insert < 50ms; MCP fetch+parse typical < 5s.  
+- Resource caps: CPU <= 1 core avg per tool; memory <= 300MB typical (except Playwright spikes).  
+- Offline‑first; deterministic builds; reproducible environments.
+
+---
+
+## Architecture Sketches
+**ASCII Keyboard**
+- iOS Keyboard Extension + Host App (Settings) + App Group (shared)  
+- macOS companion app/CLI edits `presets.json` and pulls `telemetry.json`  
+- Start with manual Files import/export → later: iCloud Drive watcher
+
+**TUI**
+- Python Textual (or Rust Ratatui) wrapper with fzf/rg/glow as subprocesses  
+- Configurable root dirs; pipe‑based architecture keeps it robust
+
+**Key Tracker**
+- macOS agent with hardened runtime + entitlements (Input Monitoring)  
+- Event tap → ring buffer → SQLite (SQLCipher) → CLI `purr-keys report`
+
+**MCP Browser**
+- Python FastAPI process exposes MCP server endpoints; launches Playwright sessions per request; results persisted to `out/` and posted to NATS
+
+---
+
+## Data Contracts (selected)
+### `presets.json`
+```json
+{
+  "layers": {
+    "ascii": ["a","b","c","..."],
+    "symbols": ["@","#","$","%","..."],
+    "heavy": ["█","▓","▒","░","─","│","┌","┐","└","┘"]
+  },
+  "snippets": ["[[. ]]", "—", "→", "λ"]
+}
+```
+
+### Telemetry (iOS keyboard)
+```json
+{ "day":"2025-08-15","keyHits":{"A":123,"HEAVY_┼":7},"layerSwitches":{"ascii→heavy":13} }
+```
+
+### Web agent output
+```json
+{ "url":"https://example.com","fetched_at":"2025-08-15T09:00:00Z",
+  "text":"...","links":["..."],"md":"...","sha256":"..." }
+```
+
+---
+
+## Acceptance Tests (per component)
+- Keyboard: switch layers; insert symbols; import/export presets; verify no network access without open‑access; export telemetry JSON.  
+- TUI: fuzzy search returns targets; glow preview renders; edit and save round‑trip; config respected.  
+- Key Tracker: macOS — detects active app changes; produces daily rollups; export CSV. iOS — counters increment only.  
+- MCP Browser: MCP handshake; `fetch` tool returns DOM‑stripped text; `crawl` obeys allowlist; outputs written and NATS event published.
+
+---
+
+## Security & Privacy
+- iOS keyboard: ship without open access; if later enabled, clearly disclose; never persist text; no network calls inside the extension.  
+- Key tracker: macOS only for text capture; encryption at rest; export is manual; redact sensitive apps via denylist.  
+- MCP: respect robots; set per‑domain qps; sandbox browser; sanitize outputs; don’t execute untrusted JS beyond page JS.
+
+---
+
+## Repos
+- `purr-kb/` (Swift/SwiftUI + App Extension)  
+- `purr-kb-mac/` (SwiftUI app or CLI in Go)  
+- `purr-tui/` (Python Textual or Rust Ratatui)  
+- `purr-kbtap/` (macOS agent + CLI)  
+- `purr-mcp-browser/` (Python + Playwright + MCP server)
+
+Each repo: README with quickstart, `Makefile`, tests, CI, `sessions/` for exported agent sessions.
+
+---
+
+## Appendix: Solana P2P Chat + Decentralized Knowledge Hub (Quick Notes)
+- **Pattern**: Off‑chain content (Arweave/IPFS) + on‑chain reference (hash/URI). Use **state compression** for scalable registries; index with a geyser/gRPC stream to a DB for search.  
+- **Tooling**: `@solana/web3.js`, **Anchor** for program logic, **Bubblegum** for compressed registries; **Bundlr/Irys** for Arweave writes.  
+- **Ops**: Separate writer and reader keys; do not custody keys inside bots; verify package integrity for web3.js before upgrades.
+
+---
+
+## Appendix: Command Seeds
+```bash
+# TUI search + read
+fd -e md ~/Purrsonal/notes | fzf --preview 'glow --style=dark {}' --bind 'enter:execute(nvim {})'
+
+# Playwright smoke (Python)
+python - <<'PY'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(); pg.goto("https://example.com"); print(pg.title()); b.close()
+PY
+```

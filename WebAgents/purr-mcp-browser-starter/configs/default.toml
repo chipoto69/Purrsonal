@@ -1,0 +1,20 @@
+[user_agent]
+desktop = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
+
+[crawl]
+max_depth = 1
+max_pages = 25
+concurrency = 2
+per_domain_qps = 0.5
+render = true
+wait_until = "domcontentloaded"
+timeout_ms = 15000
+
+[robots]
+respect = true
+cache_ttl_sec = 3600
+
+[sinks]
+write_fs = true
+write_nats = false
+out_dir = "out"

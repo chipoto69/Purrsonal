@@ -1,0 +1,1 @@
+# Message schemas for agent communication

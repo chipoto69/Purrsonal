@@ -1,0 +1,139 @@
+Got it — I’ll give you:
+    1.    The full ascii_keyboard.json file cleaned and ready to drop in ~/Purrsonal/presets/
+    2.    An Espanso config file mapping 4 different keys/layers for fast insertion (ASCII, symbols, heavy, snippets)
+    3.    Karabiner-Elements config so you can switch between those 4 layers on macOS with one modifier key
+
+⸻
+
+1. ascii_keyboard.json
+
+Save this as:
+
+~/Purrsonal/presets/ascii_keyboard.json
+
+{
+  "layers": {
+    "ascii": [
+      "a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z",
+      " ",".","/","_"
+    ],
+    "symbols": [
+      "@","#","$","%","&","*","(",")","+","=","{","}","[","]","<",">","|","~","^","`",";",":","?","!"
+    ],
+    "heavy": [
+      "█","▓","▒","░","─","│","┌","┐","└","┘","┼","├","┤","┬","┴","╭","╮","╰","╯","●","○","■","□"
+    ],
+    "snippets": [
+      "[[. ]]", "—", "→", "←", "∴", "∵", "≡", "≈", "λ"
+    ]
+  }
+}
+
+
+⸻
+
+2. Espanso Config with 4 Key Prefixes
+
+Save as:
+
+~/.config/espanso/match/ascii_layers.yml
+
+matches:
+  # ASCII
+  - trigger: ":a_a"
+    replace: "a"
+  - trigger: ":a_b"
+    replace: "b"
+  # ... repeat for all ASCII chars
+
+  # Symbols
+  - trigger: ":s_at"
+    replace: "@"
+  - trigger: ":s_hash"
+    replace: "#"
+  # ... repeat for all symbols
+
+  # Heavy ASCII
+  - trigger: ":h_blk"
+    replace: "█"
+  - trigger: ":h_med"
+    replace: "▓"
+  - trigger: ":h_lite"
+    replace: "▒"
+  - trigger: ":h_thin"
+    replace: "░"
+
+  # Snippets
+  - trigger: ":n_logo"
+    replace: "[[. ]]"
+  - trigger: ":n_arrowr"
+    replace: "→"
+  - trigger: ":n_arrowl"
+    replace: "←"
+  - trigger: ":n_therefore"
+    replace: "∴"
+
+💡 Prefixes:
+    •    :a_ = ascii
+    •    :s_ = symbols
+    •    :h_ = heavy
+    •    :n_ = snippets
+
+⸻
+
+3. Karabiner-Elements Config with 4 Layers
+
+Save as:
+
+~/.config/karabiner/assets/complex_modifications/ascii_4_layers.json
+
+{
+  "title": "ASCII Keyboard - 4 Layer Switch",
+  "rules": [
+    {
+      "description": "Switch layers with Caps Lock + 1/2/3/4",
+      "manipulators": [
+        {
+          "type": "basic",
+          "from": { "key_code": "1", "modifiers": { "mandatory": ["caps_lock"] } },
+          "to": [{ "set_variable": { "name": "ascii_layer", "value": 1 } }]
+        },
+        {
+          "type": "basic",
+          "from": { "key_code": "2", "modifiers": { "mandatory": ["caps_lock"] } },
+          "to": [{ "set_variable": { "name": "ascii_layer", "value": 2 } }]
+        },
+        {
+          "type": "basic",
+          "from": { "key_code": "3", "modifiers": { "mandatory": ["caps_lock"] } },
+          "to": [{ "set_variable": { "name": "ascii_layer", "value": 3 } }]
+        },
+        {
+          "type": "basic",
+          "from": { "key_code": "4", "modifiers": { "mandatory": ["caps_lock"] } },
+          "to": [{ "set_variable": { "name": "ascii_layer", "value": 4 } }]
+        }
+      ]
+    }
+  ]
+}
+
+
+⸻
+
+4. Always-Available Environment Variable
+
+Add this to your shell config (~/.zshrc or ~/.bashrc):
+
+export ASCII_PRESET="$HOME/Purrsonal/presets/ascii_keyboard.json"
+
+Now:
+
+jq -r '.layers.snippets[]' $ASCII_PRESET
+
+…will always work from anywhere.
+
+⸻
+
+If you want, I can now also write you a Python “config generator” that reads ascii_keyboard.json and automatically spits out updated Espanso + Karabiner configs whenever you change the JSON.
+

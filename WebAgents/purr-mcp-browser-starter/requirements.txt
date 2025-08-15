@@ -1,0 +1,24 @@
+# Core dependencies
+fastapi==0.110.0
+uvicorn==0.29.0
+pydantic==2.7.1
+httpx==0.27.0
+
+# HTML processing
+markdownify==0.11.6
+beautifulsoup4==4.12.3
+lxml==5.2.2
+
+# Browser automation
+playwright==1.46.0
+
+# Redis for agent communication
+redis==5.0.1
+
+# Utilities
+tenacity==8.2.3
+python-slugify==8.0.4
+aiofiles==23.2.1
+
+# Optional: NATS for alternative messaging
+# nats-py==2.7.2

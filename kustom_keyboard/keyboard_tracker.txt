@@ -1,0 +1,145 @@
+# PRD — Keyboard Output Tracker (Local, Privacy-First)
+
+## Problem
+Need to track and analyze keyboard usage for productivity, ergonomics, and agent-driven optimization **without** risking privacy or sending data to third parties.  
+This tracker should operate **offline-first**, store only safe aggregated data, and integrate cleanly with BasementAGI’s multi-agent workflows.
+
+---
+
+## Goals
+- Log keyboard usage in a **non-invasive, privacy-safe** way.
+- Separate **macOS** (full keystroke capture possible) from **iOS** (keyboard extension-level limited telemetry).
+- Export data for visualization and for use by BasementAGI analytics agents.
+- Allow flexible configuration of:
+  - Tracked keys
+  - Aggregation method
+  - Export format
+
+---
+
+## Non-Goals
+- No cloud sync or online dashboard in core version.
+- No key content logging (privacy risk) — focus is on counts, timings, and patterns.
+
+---
+
+## Users
+- **Primary**: You
+- **Secondary**: BasementAGI analytics agents
+- **Optional**: Ergonomic / productivity apps on your machine (local API integration)
+
+---
+
+## Functional Requirements
+
+### macOS
+- **Event Tap** (CGEvent) to intercept keypresses.
+- Map physical key codes → character or symbol categories.
+- Aggregate counts:
+  - per key
+  - per category (letters, symbols, heavy, snippets)
+  - per layer (if ASCII keyboard installed)
+- Track:
+  - Timestamp
+  - Active app
+  - Key frequency histogram
+  - Layer switching frequency
+
+### iOS
+- Telemetry **only inside custom keyboard extension**:
+  - Increment counter for each key/snippet pressed.
+  - Store in App Group `telemetry.json`.
+  - Export via host app (manual trigger).
+
+---
+
+## Data Storage
+- SQLite DB or JSON file (configurable).
+- **SQLCipher** if encryption desired.
+- macOS: `~/Purrsonal/keyboard_logs/`
+- iOS: `App Group container/keyboard_tracker/`
+
+---
+
+## Export Formats
+- JSON
+- CSV
+- Markdown (for quick reports)
+
+---
+
+## Analysis & Visualization
+- CLI commands to:
+  - Show top N keys
+  - Show most active apps
+  - Generate per-day heatmap
+- Python module to produce:
+  - Matplotlib bar charts
+  - Layer-switching timelines
+  - Weekly productivity summary
+
+---
+
+## Agent Integration Hooks
+- CLI flags for `--json` output → easy ingestion by BasementAGI agents.
+- NATS publish hook to send summaries into BasementAGI messaging bus.
+- Agent commands:
+  - `get_keyboard_stats(period='week')`
+  - `get_layer_usage()`
+  - `export_heatmap()`
+
+---
+
+## Immediate Low-Dev Setup
+- macOS:
+  - Use **Hammerspoon** (Lua) + `hs.eventtap` for quick logging.
+  - Save counts to JSON in `~/Purrsonal/keyboard_logs/`.
+- iOS:
+  - Add counters to existing ASCII keyboard extension.
+  - Use `UserDefaults(suiteName:)` for storage.
+
+---
+
+## Enhancement Backlog
+- Real-time terminal dashboard (`curses` / Textual).
+- Keypress heatmaps per app.
+- Activity streak tracker.
+- Configurable ignore list (apps, keys).
+- Ergonomic feedback (e.g., warning if typing bursts > X minutes).
+
+---
+
+## Useful Libraries / Tools
+- **macOS Event Tap**: CGEvent API — native & stable.
+- **Hammerspoon**: https://www.hammerspoon.org/
+- **SQLCipher**: https://www.zetetic.net/sqlcipher/
+- **Textual (Python)**: https://textual.textualize.io/
+- **matplotlib**: https://matplotlib.org/
+- **pandas**: https://pandas.pydata.org/
+
+---
+
+## Quick Commands / Hacks
+- **Top keys in JSON log**:
+```bash
+jq -r '.[] | .key' ~/Purrsonal/keyboard_logs/*.json | sort | uniq -c | sort -nr | head
+
+sqlite3 ~/Purrsonal/keyboard_logs/keys.db "SELECT key, count FROM key_stats;" -csv > stats.csv
+
+python3 -m keyboard_tracker --report daily
+
+
+
+## Best Practices
+    •    Keep raw keypress logs encrypted if they contain any sensitive sequences (e.g., passwords typed into terminal).
+    •    Separate per-app logs — easier to identify productivity patterns.
+    •    Regularly prune logs to avoid huge file sizes.
+    •    Use time-binning (per minute/hour/day) to avoid storing exact keypress timestamps if not needed.
+
+## Acceptance Criteria
+	•	Logs are recorded in offline mode without network calls.
+	•	Counts per key/layer/snippet are accurate.
+	•	Export to JSON/CSV/Markdown works.
+	•	BasementAGI agents can query stats locally.
+	•	No sensitive typed content is persisted.
+

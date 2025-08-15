@@ -1,0 +1,159 @@
+Alright — here’s your prd-ascii-keyboard.txt expanded into a battle-ready spec with:
+	•	Immediate deploy path (today’s solution, no Swift build needed)
+	•	Open-source build plan (when you’re ready for custom)
+	•	Pro tips & hacks (system tweaks, tools, commands)
+	•	Plugin & library suggestions (why they’re worth your time)
+	•	Dev workflow accelerators (so Claude/GPT agents can iterate instantly)
+
+⸻
+
+
+# PRD — ASCII Keyboard (iOS + macOS Companion)
+
+## Problem
+Typing ASCII art, box-drawing symbols, and custom snippets on iOS/macOS is slow, requires multiple apps, and isn’t agent-friendly for automation. Need a **fast, privacy-first, multi-layer keyboard** configurable from desktop, sharable with BasementAGI agents, and deployable with minimal ceremony.
+
+---
+
+## Goals
+- **Immediate**: Have the character layers/snippets available TODAY.
+- **Configurable**: JSON-based `presets.json` editable via macOS, imported/exported on iOS.
+- **Private**: No content logging; only optional per-key/layer counts.
+- **Agent-Friendly**: Companion CLI/API for BasementAGI agents to push/pull settings.
+
+---
+
+## Non-Goals
+- Predictive typing or ML text suggestions.
+- Remote sync without explicit user consent.
+- Commercial release at this stage.
+
+---
+
+## Users
+- **Primary**: You, daily driver on macOS + iOS.
+- **Secondary**: Your BasementAGI multi-agent teams updating presets/snippets or reading telemetry.
+
+---
+
+## Functional Requirements
+
+### Layer Definition
+```json
+{
+  "layers": {
+    "ascii": ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"," ",".","/","-","_"],
+    "symbols": ["@","#","$","%","&","*","(",")","+","=","{","}","[","]","<",">","|","~","^","`",";",":","?","!"],
+    "heavy": ["█","▓","▒","░","─","│","┌","┐","└","┘","┼","├","┤","┬","┴","╭","╮","╰","╯","●","○","■","□"]
+  },
+  "snippets": ["[[. ]]", "—", "→", "←", "∴", "∵", "≡", "≈", "λ"]
+}
+
+
+⸻
+
+Immediate Deployment (No-Code / Low-Code)
+
+iOS
+	•	Use Gboard or Typefinity and create:
+	•	A custom dictionary for snippets.
+	•	A “Symbols” keyboard screen with the heavy ASCII characters.
+	•	Alternatively, install Unicode Pad app to quickly copy/paste any character set.
+
+macOS
+	•	Karabiner-Elements → remap unused keys/layers to output your heavy ASCII set.
+	•	Espanso → text expansion for snippets & multi-character blocks.
+	•	Store the JSON in ~/Purrsonal/presets.json and load into both tools.
+
+⸻
+
+Custom Build (Swift Keyboard Extension)
+	1.	Fork a minimal open-source keyboard:
+	•	https://github.com/danielgindi/CustomKeyboard
+	•	https://github.com/simple-keyboard/simple-keyboard-ios
+	2.	Load presets.json from App Group container.
+	3.	Tap to switch layers (ASCII → Symbols → Heavy).
+	4.	Long-press keys to insert snippets.
+	5.	Export/import via Files/iCloud.
+	6.	macOS companion to edit presets + view telemetry.
+
+⸻
+
+Enhancements Backlog
+	•	Dynamic Layer Packs (download from a URL).
+	•	Swipe Snippet Palette on spacebar.
+	•	Multi-key macros (one key → ASCII art block).
+	•	Live Preview: show snippet result before insertion.
+	•	BasementAGI Hook: HTTP endpoint on macOS companion for agents to call.
+
+⸻
+
+Useful Plugins / Libraries
+	•	Espanso (macOS/Linux): https://espanso.org/
+	•	YAML configs for text replacement.
+	•	Can pull from presets.json via small script.
+	•	Karabiner-Elements: https://karabiner-elements.pqrs.org/
+	•	Hardware-level remapping, works even outside apps.
+	•	KeyboardKit (Swift): https://github.com/KeyboardKit/KeyboardKit
+	•	Cuts SwiftUI keyboard extension dev time.
+	•	SQLCipher for telemetry DB encryption: https://www.zetetic.net/sqlcipher/
+	•	Lottie iOS for smooth UI animations on layer switch: https://github.com/airbnb/lottie-ios
+
+⸻
+
+Hacks & Power Commands
+
+macOS ASCII Injection
+
+# Quick paste of any snippet via pbcopy
+jq -r '.snippets[0]' ~/Purrsonal/presets.json | pbcopy
+
+JSON to Espanso Conversion
+
+jq -r '.snippets[]' presets.json | while read s; do
+  echo "- trigger: \"$s\""
+  echo "  replace: \"$s\""
+done > ~/.config/espanso/match/snippets.yml
+
+Karabiner Rule Install
+
+mkdir -p ~/.config/karabiner/assets/complex_modifications
+cp ascii_layers.json ~/.config/karabiner/assets/complex_modifications/
+
+Snippet Cycling Script (macOS)
+
+#!/bin/bash
+PRESETS=~/Purrsonal/presets.json
+INDEX_FILE=~/.snippet_index
+[ -f "$INDEX_FILE" ] || echo 0 > "$INDEX_FILE"
+INDEX=$(cat "$INDEX_FILE")
+NEXT=$(( (INDEX + 1) % $(jq '.snippets | length' $PRESETS) ))
+jq -r ".snippets[$NEXT]" $PRESETS | pbcopy
+echo $NEXT > "$INDEX_FILE"
+
+Bind this to a hotkey → every press copies the next snippet to clipboard.
+
+⸻
+
+Best Practices
+	•	Keep no network in the keyboard extension → full App Store compliance & privacy.
+	•	Use App Groups to bridge data between host app & extension.
+	•	Limit snippet length → big ASCII blocks can slow insertion.
+	•	Always store characters in UTF-8 JSON for cross-platform safety.
+	•	Test in multiple iOS apps → some fonts won’t render heavy characters properly.
+
+⸻
+
+Acceptance Criteria
+	•	Switch layers instantly.
+	•	Insert all characters & snippets without lag.
+	•	Import/export JSON works.
+	•	No network calls in extension.
+	•	macOS companion can edit presets & retrieve telemetry.
+
+⸻
+
+
+---
+
+If you want, I can **immediately follow this** with the PRD for the **Markdown+Search PKM system** using `fzf + ripgrep + glow`, plus all the *TUI hacks and plugins* so you can have a god-tier CLI note system running in under an hour.  

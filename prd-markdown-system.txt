@@ -1,0 +1,39 @@
+# PRD — Markdown + Search (TUI)
+
+## Problem
+You want a *search‑first* markdown workflow with instant preview and minimal friction, operable entirely from terminal and portable to remote hosts via SSH.
+
+## Goals
+- `find` anything fast (fzf+rg), preview in place (glow), edit with `$EDITOR`.
+- Read mode toggle; `new-from-template` and templates dir.
+- SSH‑friendly; zero GUI dependency.
+
+## Non‑Goals
+- No heavy sync app; no WYSIWYG editor.
+
+## Users
+- You + agents that need to locate/emit notes programmatically.
+
+## Functional
+- Root tree: `~/Purrsonal/{notes,patterns,inbox}`
+- Commands: search, preview, edit, new, read‑toggle, export selection.
+- Config: `~/.purr/config.toml` (roots, editor, previewer).
+- Optional semantic search later via local embeddings.
+
+## Non‑Functional
+- Start-up < 200ms; search < 100ms typical.
+- Works offline; pure CLI fallback.
+
+## Architecture
+- Python **Textual** or Rust **Ratatui** wrapper shelling out to rg/fzf/glow.
+- Keep renderer external; subprocess stdout → pane.
+
+## Acceptance
+- Fuzzy search works; glow preview renders; edits saved; configurable; zero crashes with long paths and huge repos.
+
+## Useful Links
+- fzf: https://junegunn.github.io/fzf/  | repo: https://github.com/junegunn/fzf
+- ripgrep: https://github.com/BurntSushi/ripgrep
+- glow: https://github.com/charmbracelet/glow
+- Textual: https://textual.textualize.io/ | https://github.com/Textualize/textual
+- Ratatui: https://docs.rs/ratatui/latest/ratatui/ | https://ratatui.rs/

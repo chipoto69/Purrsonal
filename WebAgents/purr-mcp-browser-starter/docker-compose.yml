@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    ports:
+      - "8765:8765"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - USE_REDIS_AGENTS=1
+      - OUT_DIR=/app/out
+    volumes:
+      - ./out:/app/out
+      - ./configs:/app/configs
+      - ./logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn server.mcp_server:app --host 0.0.0.0 --port 8765 --reload
+
+  agent-a-fetcher:
+    build:
+      context: .
+      dockerfile: Dockerfile.agents
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OUT_DIR=/app/out
+    volumes:
+      - ./out:/app/out
+      - ./logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: python agents/fetcher/agent_a.py
+    restart: unless-stopped
+
+  agent-b-analyst:
+    build:
+      context: .
+      dockerfile: Dockerfile.agents
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OUT_DIR=/app/out
+    volumes:
+      - ./out:/app/out
+      - ./logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+      agent-a-fetcher:
+        condition: service_started
+    command: python agents/analyst/agent_b.py
+    restart: unless-stopped
+
+  # Optional: Redis Commander for debugging
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+
+volumes:
+  redis_data:

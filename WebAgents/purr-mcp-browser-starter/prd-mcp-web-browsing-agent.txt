@@ -1,0 +1,43 @@
+# PRD — MCP Web‑Browsing Research Agent
+
+## Problem
+Automate browsing + extraction as a tool the research swarm can call, with standardized interfaces (MCP) and safe defaults.
+
+## Goals
+- Expose tools via **MCP**: `fetch`, `snapshot`, `extract`, `crawl`, `summarize`.
+- Normalize outputs (JSON + Markdown) for memory ingestion.
+- Be respectful: robots, rate limits, allowlists.
+
+## Non‑Goals
+- No credentialed sessions; no form submissions initially.
+
+## Users
+- Research swarm agents; you via CLI.
+
+## Functional
+- Headless Playwright (Chromium).  
+- Caching by URL (etag/last‑modified); deduplicate by sha256.  
+- NATS adapter publishes `chi.dev.result.browser.{taskid}.success|error`.
+
+## Non‑Functional
+- Concurrency configurable (default 2); per‑domain QPS 0.5 by default.
+- Timeouts + backoff retries; structured logs.
+
+## Architecture
+- Python FastAPI service implementing an **MCP Server**; optional thin CLI client.  
+- Tool definitions mapped to Playwright flows; text extraction with readability algorithm.  
+- Storage: `out/{md,json}` + `browser_cache/`.
+
+## Data Contracts
+```json
+{ "tool":"fetch","args":{"url":"..."}, "result":{"text":"...","md":"...","links":["..."],"sha256":"..."} }
+```
+
+## Acceptance
+- MCP handshake with a compliant client succeeds.
+- `crawl(seed,depth=1,allowlist=...)` returns >0 pages, obeys allowlist, produces md+json.
+- Backoff works; errors surfaced with context.
+
+## Useful Links
+- MCP: https://modelcontextprotocol.io/ | https://docs.anthropic.com/en/docs/mcp | https://github.com/modelcontextprotocol/modelcontextprotocol
+- Playwright Python: https://playwright.dev/python/docs/intro
