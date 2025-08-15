@@ -146,7 +146,7 @@ def edit():
     
     # Use fzf to select a file
     result = subprocess.run(
-        f'fd -e md {notes_dir} | fzf --preview "glow --style=dark {{}}"',
+        f'fd -e md . {notes_dir} | fzf --preview "glow --style=dark {{}}"',
         shell=True,
         capture_output=True,
         text=True
