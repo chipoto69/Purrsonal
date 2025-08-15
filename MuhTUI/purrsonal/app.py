@@ -198,7 +198,7 @@ class MainScreen(Screen):
 class PurrsonalApp(App):
     """Main Purrsonal application"""
     
-    CSS_PATH = "app.tcss"
+    # CSS_PATH = "app.tcss"  # Commented out - using inline CSS instead
     TITLE = "Purrsonal - Terminal Knowledge Manager"
     
     BINDINGS = [
